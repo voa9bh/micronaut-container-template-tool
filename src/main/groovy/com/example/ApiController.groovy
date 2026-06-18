@@ -7,14 +7,16 @@ import io.micronaut.http.MediaType
 import io.micronaut.http.annotation.Produces
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpHeaders
+import io.micronaut.context.annotation.Value
 
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 @Controller("/api")
-class FlowController {
+class ApiController {
 
-  File templateStorage = new File("/home/voa9bh/git/spex/spex-tl-exampleproject/build/template") // @todo: hier geht es weiter
+  @Value('${template.storage.path}')
+  File templateStorage
 
   @Get("/templates")
   @Produces(MediaType.APPLICATION_JSON)
