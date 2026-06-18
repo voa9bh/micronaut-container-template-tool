@@ -1,0 +1,124 @@
+plugins {
+  id("groovy")
+  id("io.micronaut.application") version "4.6.2"
+  id("com.gradleup.shadow") version "8.3.9"
+  id("io.micronaut.aot") version "4.6.2"
+}
+
+version = "0.1"
+group = "com.example"
+
+repositories {
+  mavenCentral()
+}
+
+repositories {
+
+  maven {
+    credentials {
+      username "$rbArtifactoryUser"
+      password "$rbArtifactoryPassword"
+    }
+    url "https://rb-artifactory.bosch.com/artifactory/maven-central-remote/"
+  }
+
+  maven {
+    credentials {
+      username "$rbArtifactoryUser"
+      password "$rbArtifactoryPassword"
+    }
+    url = "https://rb-artifactory.bosch.com/artifactory/bhp-eat-spexjava-local/"
+  }
+
+  maven {
+    credentials {
+      username "$rbArtifactoryUser"
+      password "$rbArtifactoryPassword"
+    }
+    url = "https://rb-artifactory.bosch.com/artifactory/cnthub-eatdev-maven-local/"
+  }
+}
+
+// ── Globally exclude Groovy 3 (org.codehaus.groovy) pulled in by transitive deps ──
+configurations.configureEach {
+  exclude group: 'org.codehaus.groovy'
+}
+
+dependencies {
+  implementation("io.micronaut.groovy:micronaut-runtime-groovy")
+
+  // Groovy 4 modules (org.apache.groovy) — replacements for the excluded Groovy 3 transitives
+  implementation("org.apache.groovy:groovy-json")
+  implementation("org.apache.groovy:groovy-templates")
+  implementation("org.apache.groovy:groovy-xml")
+  implementation("org.apache.groovy:groovy-yaml")
+  implementation("org.apache.groovy:groovy-dateutil")
+  implementation("org.apache.groovy:groovy-nio")
+  implementation("org.apache.groovy:groovy-sql")
+
+  implementation("io.micronaut.serde:micronaut-serde-jackson")
+  implementation("io.netty:netty-transport-native-epoll::linux-x86_64")
+
+  implementation ('bosch.bh.cnt:container-template-tool:0.5.0-SNAPSHOT')
+
+  implementation platform("org.apache.logging.log4j:log4j-bom:2.25.2")
+
+  implementation("org.apache.logging.log4j:log4j-api")
+  compileOnly("io.micronaut:micronaut-http-client")
+  compileOnly("io.micronaut:micronaut-http-validation")
+  compileOnly("io.micronaut.serde:micronaut-serde-processor")
+  runtimeOnly("org.apache.logging.log4j:log4j-core")
+  runtimeOnly("org.apache.logging.log4j:log4j-slf4j2-impl")
+  testImplementation("io.micronaut:micronaut-http-client")
+}
+
+application {
+  mainClass = "com.example.Application"
+}
+java {
+  sourceCompatibility = JavaVersion.toVersion("17")
+  targetCompatibility = JavaVersion.toVersion("17")
+}
+
+
+graalvmNative.toolchainDetection = false
+
+micronaut {
+  runtime("netty")
+  testRuntime("spock2")
+  processing {
+    incremental(true)
+    annotations("com.example.*")
+  }
+  aot {
+    // Please review carefully the optimizations enabled below
+    // Check https://micronaut-projects.github.io/micronaut-aot/latest/guide/ for more details
+    optimizeServiceLoading = false
+    convertYamlToJava = false
+    precomputeOperations = true
+    cacheEnvironment = true
+    optimizeClassLoading = true
+    deduceEnvironment = true
+    optimizeNetty = true
+    replaceLogbackXml = true
+  }
+}
+
+// ── Frontend (Svelte) build integration ──
+tasks.register('frontendInstall', Exec) {
+  workingDir "${projectDir}/frontend"
+  commandLine 'npm', 'install'
+}
+
+tasks.register('frontendBuild', Exec) {
+  dependsOn 'frontendInstall'
+  workingDir "${projectDir}/frontend"
+  commandLine 'npm', 'run', 'build'
+  // Skip during Gradle continuous builds (dev mode) — Vite dev server handles frontend
+  onlyIf { !gradle.startParameter.continuous }
+}
+
+processResources.dependsOn 'frontendBuild'
+
+
+
