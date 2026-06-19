@@ -79,7 +79,7 @@
         .join(', ') + ']'
 
       const params = new URLSearchParams({
-        sourceFile: selectedTemplate.name,
+        sourceFile: selectedTemplate.filename,
         params: paramsStr
       })
 
@@ -169,7 +169,7 @@
             {#each templates as template (template.name)}
               <button class="template-card" onclick={() => selectTemplate(template)}>
                 <div class="template-name">{template.name}</div>
-                <div class="template-path">{template.path}</div>
+                <div class="template-path">{template.description}</div>
               </button>
             {/each}
           </div>
@@ -184,7 +184,7 @@
         </div>
 
         <div class="selected-template">
-          <p><strong>Selected Template:</strong> {selectedTemplate.name}</p>
+          <p><strong>Selected Template:</strong> {selectedTemplate.name} ({selectedTemplate.filename})</p>
         </div>
 
         {#if loading}

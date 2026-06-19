@@ -25,7 +25,8 @@ class ApiController {
 
     templateStorage.listFiles().each { file ->
       if (file.isFile() && file.name.endsWith(".zip")) {
-        templates << [name: file.name, path: file.absolutePath]
+        Tuple2<String, String> projectInfo = ContainerTemplateTool.getProjectInfo(file)
+        templates << [name: projectInfo.v1, filename: file.name, path: file.absolutePath , description: projectInfo.v2]
       }
     }
 
@@ -68,26 +69,28 @@ class ApiController {
     }
   }
 
-  private File zipDirectory(File directory, String fileName) {
-    File zipFile = new File(directory.parentFile, "${fileName}.zip")
+   private File zipDirectory(File directory, String fileName) {
+     File zipFile = new File(directory.parentFile, "${fileName}.zip")
 
-    ZipOutputStream zipOutputStream = new ZipOutputStream(new FileOutputStream(zipFile))
+     ZipOutputStream zipOutputStream = new ZipOutputStream(new FileOutputStream(zipFile))
 
-    directory.eachFileRecurse { file ->
-      if (file.isFile()) {
-        String relativePath = directory.toURI().relativize(file.toURI()).getPath()
-        zipOutputStream.putNextEntry(new ZipEntry(relativePath))
+     directory.eachFileRecurse { file ->
+       if (file.isFile()) {
+         String relativePath = directory.toURI().relativize(file.toURI()).getPath()
+         // Wrap all files in a directory named after the fileName
+         String zipEntryPath = "${fileName}/${relativePath}"
+         zipOutputStream.putNextEntry(new ZipEntry(zipEntryPath))
 
-        file.withInputStream { inputStream ->
-          inputStream.transferTo(zipOutputStream)
-        }
+         file.withInputStream { inputStream ->
+           inputStream.transferTo(zipOutputStream)
+         }
 
-        zipOutputStream.closeEntry()
-      }
-    }
+         zipOutputStream.closeEntry()
+       }
+     }
 
-    zipOutputStream.close()
+     zipOutputStream.close()
 
-    return zipFile
-  }
+     return zipFile
+   }
 }
